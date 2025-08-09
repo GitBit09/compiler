@@ -1,0 +1,31 @@
+# Python caches
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+myenv/
+
+# SQLite database
+db.sqlite3
+
+# Django migrations
+*/migrations/*.pyc
+*/migrations/__pycache__/
+
+# VS Code settings
+.vscode/
+
+# Byte-compiled / optimized / DLL files
+*.so
+
+# Logs
+*.log
+
+# Environment variables
+.env
+
+# pyenv
+.python-version
+
+# If you add media/uploads
+media/
