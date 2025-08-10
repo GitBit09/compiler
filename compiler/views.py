@@ -5,6 +5,7 @@ import tempfile
 import os
 import shutil
 
+# Docker config for each language
 DOCKER_IMAGES = {
     'python': {
         'image': 'python:3.10-alpine',
@@ -32,6 +33,7 @@ DOCKER_IMAGES = {
 }
 
 def run_in_docker(code, lang):
+    """Run code inside Docker with proper error/output handling and container cleanup."""
     if lang not in DOCKER_IMAGES:
         return "Unsupported language"
 
@@ -41,59 +43,73 @@ def run_in_docker(code, lang):
     file_path = os.path.join(temp_dir, config['filename'])
 
     try:
-        # Write code to the temp directory
+        # Write code to file
         with open(file_path, "w") as f:
             f.write(code)
 
-        # Handle compiled languages by compiling first inside container
-        if lang in ['cpp', 'c', 'java']:
-            compile_cmd = config['compile_command']
+        # Compile step if applicable
+        if 'compile_command' in config:
             compile_container = client.containers.run(
                 image=config['image'],
-                command=compile_cmd,
+                command=config['compile_command'],
                 volumes={temp_dir: {'bind': '/code', 'mode': 'rw'}},
                 working_dir='/code',
                 detach=True,
                 mem_limit='256m',
-                network_disabled=True,
-                remove=True
+                network_disabled=True
+                # removed remove=True per fix
             )
             compile_result = compile_container.wait(timeout=10)
-            compile_logs = compile_container.logs().decode()
+            compile_stdout = compile_container.logs(stdout=True, stderr=False).decode()
+            compile_stderr = compile_container.logs(stdout=False, stderr=True).decode()
+
+            # Remove compile container now that logs fetched
+            compile_container.remove()
+
             if compile_result.get("StatusCode") != 0:
-                # Compilation error
-                return compile_logs
-            
-            # Run the executable/class inside container
-            run_cmd = config['command']
+                return f"Compilation failed:\nSTDOUT:\n{compile_stdout}\nSTDERR:\n{compile_stderr}"
+
+            # Run compiled program
             run_container = client.containers.run(
                 image=config['image'],
-                command=run_cmd,
+                command=config['command'],
                 volumes={temp_dir: {'bind': '/code', 'mode': 'rw'}},
                 working_dir='/code',
                 detach=True,
                 mem_limit='256m',
-                network_disabled=True,
-                remove=True
+                network_disabled=True
             )
             run_result = run_container.wait(timeout=10)
-            output = run_container.logs().decode()
+            run_stdout = run_container.logs(stdout=True, stderr=False).decode()
+            run_stderr = run_container.logs(stdout=False, stderr=True).decode()
+
+            run_container.remove()
+
+            output = f"Program Output:\n{run_stdout}"
+            if run_stderr.strip():
+                output += f"\nProgram Errors:\n{run_stderr}"
             return output
 
-        else:  # For interpreted languages like Python
-            run_cmd = config['command']
+        else:
+            # Interpreted language like Python
             run_container = client.containers.run(
                 image=config['image'],
-                command=run_cmd,
+                command=config['command'],
                 volumes={temp_dir: {'bind': '/code', 'mode': 'rw'}},
                 working_dir='/code',
                 detach=True,
                 mem_limit='128m',
-                network_disabled=True,
-                remove=True
+                network_disabled=True
             )
             run_result = run_container.wait(timeout=10)
-            output = run_container.logs().decode()
+            run_stdout = run_container.logs(stdout=True, stderr=False).decode()
+            run_stderr = run_container.logs(stdout=False, stderr=True).decode()
+
+            run_container.remove()
+
+            output = f"Program Output:\n{run_stdout}"
+            if run_stderr.strip():
+                output += f"\nProgram Errors:\n{run_stderr}"
             return output
 
     except Exception as e:
@@ -103,6 +119,7 @@ def run_in_docker(code, lang):
 
 
 def home(request):
+    """Django view to handle code input, run in Docker, and display output."""
     output = ""
     if request.method == "POST":
         form = CodeForm(request.POST)
@@ -110,7 +127,8 @@ def home(request):
             lang = form.cleaned_data['language']
             code = form.cleaned_data['code']
             output = run_in_docker(code, lang)
+        else:
+            output = form.errors.as_text()
     else:
         form = CodeForm()
-
     return render(request, 'home.html', {"form": form, "output": output})

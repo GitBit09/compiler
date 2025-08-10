@@ -8,8 +8,23 @@ LANG_CHOICES = [
 ]
 
 class CodeForm(forms.Form):
-    language = forms.ChoiceField(choices=LANG_CHOICES, label="Select Language")
+    language = forms.ChoiceField(
+        choices=LANG_CHOICES,
+        label="Select Language"
+    )
     code = forms.CharField(
-        widget=forms.Textarea(attrs={'rows': 15, 'cols': 80, 'id': 'code-editor'}),
+        required=False,  # prevent browser HTML5 validation issues
+        widget=forms.Textarea(attrs={
+            'rows': 15,
+            'cols': 80,
+            'id': 'code-editor'
+        }),
         label="Enter your code here"
     )
+
+    def clean_code(self):
+        """Ensure code is not empty before execution"""
+        data = self.cleaned_data['code']
+        if not data.strip():
+            raise forms.ValidationError("Code cannot be empty.")
+        return data

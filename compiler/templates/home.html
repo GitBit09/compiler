@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8" />
     <title>Online Compiler</title>
-    <!-- Include CodeMirror CSS and JS -->
+
+    <!-- CodeMirror CSS & JS -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.3/codemirror.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.3/codemirror.min.js"></script>
 
@@ -43,52 +44,61 @@
     </style>
 </head>
 <body>
-    <h1>Online Compiler</h1>
-    <form method="POST">
-        {% csrf_token %}
-        <label for="id_language">Select Language:</label>
-        {{ form.language }}
+<h1>Online Compiler</h1>
 
-        <label for="code-editor">Enter your code:</label>
-        {{ form.code }}
+<form method="POST" id="code-form">
+    {% csrf_token %}
+    <label for="id_language">Select Language:</label>
+    {{ form.language }}
 
-        <button type="submit">Run Code</button>
-    </form>
+    <label for="code-editor">Enter your code:</label>
+    {{ form.code }}
 
-    {% if output %}
-        <div class="output">
-            <h2>Output:</h2>
-            <pre>{{ output }}</pre>
-        </div>
-    {% endif %}
+    <button type="submit">Run Code</button>
+</form>
 
-    <script>
-        var textarea = document.getElementById("code-editor");
-        var editor = CodeMirror.fromTextArea(textarea, {
-            lineNumbers: true,
-            mode: "python",
-            matchBrackets: true,
-            autoCloseBrackets: true,
-            theme: "default"
-        });
+{% if output %}
+<div class="output">
+    <h2>Output:</h2>
+    <pre>{{ output }}</pre>
+</div>
+{% endif %}
 
-        var languageSelect = document.getElementById("id_language");
+<script>
+    var textarea = document.getElementById("code-editor");
+    var form = document.getElementById("code-form");
 
-        function updateEditorMode() {
-            var lang = languageSelect.value;
-            if(lang === "python") {
-                editor.setOption("mode", "python");
-            } else if (lang === "cpp" || lang === "c") {
-                editor.setOption("mode", "text/x-c++src");
-            } else if (lang === "java") {
-                editor.setOption("mode", "text/x-java");
-            } else {
-                editor.setOption("mode", "python");
-            }
+    var editor = CodeMirror.fromTextArea(textarea, {
+        lineNumbers: true,
+        mode: "python",
+        matchBrackets: true,
+        autoCloseBrackets: true,
+        theme: "default"
+    });
+
+    var languageSelect = document.getElementById("id_language");
+
+    function updateEditorMode() {
+        var lang = languageSelect.value;
+        if (lang === "python") {
+            editor.setOption("mode", "python");
+        } else if (lang === "cpp" || lang === "c") {
+            editor.setOption("mode", "text/x-c++src");
+        } else if (lang === "java") {
+            editor.setOption("mode", "text/x-java");
+        } else {
+            editor.setOption("mode", "python");
         }
+    }
 
-        languageSelect.addEventListener("change", updateEditorMode);
-        updateEditorMode();  // Set mode initially
-    </script>
+    languageSelect.addEventListener("change", updateEditorMode);
+    updateEditorMode();
+
+    // Copy CodeMirror content to textarea before submit
+    form.addEventListener("submit", function() {
+        textarea.value = editor.getValue();
+    });
+</script>
 </body>
 </html>
+
