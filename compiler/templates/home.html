@@ -41,9 +41,44 @@
             margin-bottom: 10px;
         }
         form { max-width: 900px; }
+
+        /* Nav styles */
+        .nav {
+            text-align: right;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .nav a {
+            margin-left: 10px;
+            text-decoration: none;
+            color: #3498db;
+        }
+        .nav a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
+
+<!-- Navigation Bar -->
+<div class="nav">
+    {% if user.is_authenticated %}
+        Welcome, {{ user.username }}!
+
+        <a href="{% url 'profile' %}">Profile</a>
+
+        <!-- Logout must be POST for Django 5+ -->
+        <form action="{% url 'logout' %}" method="post" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" style="background:none; border:none; padding:0; margin:0; color:#3498db; cursor:pointer; font-size:14px;">Logout</button>
+        </form>
+    {% else %}
+        <a href="{% url 'login' %}">Login</a>
+        <a href="{% url 'signup' %}">Sign Up</a>
+    {% endif %}
+</div>
+
+
 <h1>Online Compiler</h1>
 
 <form method="POST" id="code-form">
@@ -99,6 +134,6 @@
         textarea.value = editor.getValue();
     });
 </script>
+
 </body>
 </html>
-

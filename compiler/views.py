@@ -5,6 +5,67 @@ import tempfile
 import os
 import shutil
 
+from django.shortcuts import render, redirect
+from .forms import SignUpForm, CodeForm
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth import login
+
+def signup(request):
+    if request.method == 'POST':
+        form = SignUpForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)  # auto login after signup
+            return redirect('home')
+    else:
+        form = SignUpForm()
+    return render(request, 'signup.html', {'form': form})
+
+from .models import CodeSnippet
+
+@login_required
+def snippet_list(request):
+    snippets = CodeSnippet.objects.filter(user=request.user).order_by('-updated_at')
+    return render(request, 'snippet_list.html', {'snippets': snippets})
+
+@login_required
+def snippet_create(request):
+    if request.method == 'POST':
+        form = CodeForm(request.POST)
+        title = request.POST.get('title', '')
+        if form.is_valid():
+            snippet = CodeSnippet(user=request.user, language=form.cleaned_data['language'],
+                                  code=form.cleaned_data['code'], title=title)
+            snippet.save()
+            return redirect('snippet_list')
+    else:
+        form = CodeForm()
+    return render(request, 'snippet_form.html', {'form': form})
+
+@login_required
+def snippet_update(request, pk):
+    snippet = CodeSnippet.objects.get(pk=pk, user=request.user)
+    if request.method == 'POST':
+        form = CodeForm(request.POST)
+        title = request.POST.get('title', '')
+        if form.is_valid():
+            snippet.language = form.cleaned_data['language']
+            snippet.code = form.cleaned_data['code']
+            snippet.title = title
+            snippet.save()
+            return redirect('snippet_list')
+    else:
+        form = CodeForm(initial={'language': snippet.language, 'code': snippet.code})
+    return render(request, 'snippet_form.html', {'form': form})
+
+@login_required
+def snippet_delete(request, pk):
+    snippet = CodeSnippet.objects.get(pk=pk, user=request.user)
+    if request.method == 'POST':
+        snippet.delete()
+        return redirect('snippet_list')
+    return render(request, 'snippet_confirm_delete.html', {'snippet': snippet})
+
 # Docker config for each language
 DOCKER_IMAGES = {
     'python': {
@@ -117,7 +178,7 @@ def run_in_docker(code, lang):
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
-
+@login_required
 def home(request):
     """Django view to handle code input, run in Docker, and display output."""
     output = ""
@@ -132,3 +193,12 @@ def home(request):
     else:
         form = CodeForm()
     return render(request, 'home.html', {"form": form, "output": output})
+
+
+
+
+from django.contrib.auth.decorators import login_required
+
+@login_required
+def profile(request):
+    return render(request, 'profile.html')

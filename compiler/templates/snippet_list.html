@@ -1,0 +1,13 @@
+<h2>Your Code Snippets</h2>
+<a href="{% url 'snippet_create' %}">New Snippet</a>
+<ul>
+  {% for snippet in snippets %}
+    <li>
+      {{ snippet.title|default:"Untitled" }} - {{ snippet.language }}
+      <a href="{% url 'snippet_update' snippet.pk %}">Edit</a>
+      <a href="{% url 'snippet_delete' snippet.pk %}">Delete</a>
+    </li>
+  {% empty %}
+    <li>No snippets saved yet.</li>
+  {% endfor %}
+</ul>

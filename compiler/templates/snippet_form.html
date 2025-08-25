@@ -1,0 +1,6 @@
+<h2>{% if form.instance.pk %}Edit{% else %}New{% endif %} Snippet</h2>
+<form method="post">{% csrf_token %}
+  <label>Title:</label><input type="text" name="title" value="{{ form.instance.title|default:'' }}"><br>
+  {{ form.as_p }}
+  <button type="submit">Save</button>
+</form>
